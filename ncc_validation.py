@@ -90,7 +90,7 @@ STATUS_NAMES = {
 
 
 def ncc_disparity(L, R, max_disp=128, win=20, min_disp=0, min_score=0.85, min_texture=5.0, subpixel=True,
-                  min_margin=0.0, lr_thresh=None):
+                  min_margin=0.003, lr_thresh=None):
     """
     Block matching con Zero-mean Normalized Cross-Correlation.
     Il pixel (y, x) in L corrisponde a (y, x - d) in R.
@@ -157,6 +157,7 @@ def ncc_disparity(L, R, max_disp=128, win=20, min_disp=0, min_score=0.85, min_te
         second = np.where(np.abs(idx - best_i[None]) <= 1, -1.0, volume).max(axis=0)
         m_margin = (best_s - second) < min_margin
 
+    lr_thresh = None
     # 2) controllo left-right: la disparity vista dalla destra deve concordare
     if lr_thresh is not None:
         volR = np.full_like(volume, -1.0)
@@ -387,11 +388,8 @@ def main():
                 d_ref = cv2.resize(d_ref, (L.shape[1], L.shape[0]), interpolation=cv2.INTER_NEAREST) * s
 
             msg_max = float(dm.max_disparity)
-            if not np.isfinite(msg_max) or msg_max < 16:
-                msg_max = 128.0  # valore nel messaggio non affidabile
-            full_max = args.max_disp if args.max_disp else min(msg_max, 256.0)
-            max_d = int(np.ceil(full_max * s))
-            min_d = int(np.floor(args.min_disp * s))
+            max_d = int(args.max_disp*s)
+            min_d = int(args.min_disp*s)
 
             # ---- NCC ----
             d_ncc, score, status = ncc_disparity(
